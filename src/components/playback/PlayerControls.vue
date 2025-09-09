@@ -37,6 +37,9 @@
 
         </div>
 
+        <!-- Audio Output Button -->
+        <AudioOutputButton />
+
         <div class="flex items-center gap-0.5">
             <span @click="toggleMute" class="cursor-pointer material-icons-round"
                 :class="isQuiet ? '-translate-x-0.5 text-ls-500 dark:text-ls-500' : 'text-ls-900 dark:text-ds-200'">
@@ -51,6 +54,7 @@
 import { computed, ref, watch } from "vue";
 import { refDebounced } from "@vueuse/core";
 
+import AudioOutputButton from "@/components/playback/AudioOutputButton.vue";
 import Slider from "@/components/basic/Slider.vue";
 import Spinner from "@/components/basic/Spinner.vue";
 import { usePlaybackStore } from "@/stores/playback";

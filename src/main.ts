@@ -10,6 +10,7 @@ import router from "./router";
 import "material-icons/iconfont/round.css";
 import "./style.css";
 
+// @ts-ignore
 createApp(EntryPoint)
     .use(createPinia())
     .use(router)

@@ -28,6 +28,7 @@ import Draggable from '@/components/basic/Draggable.vue';
 import SongListRow from '@/components/SongListRow.vue';
 import { saveScrollState, useHistory } from '@/history';
 import { usePlaybackStore } from '@/stores/playback';
+import audioRoutingService from "@/services/audioRoutingService";
 import { useSongsStore } from '@/stores/songs';
 
 const playback = usePlaybackStore();
@@ -111,10 +112,13 @@ function onDragStart(event: DragEvent, path: string) {
     }
 }
 
-function onSongDoubleClicked(path: string) {
-    playback.clear();
-    playback.stop();
-    playback.queueTracks([path]);
+async function onSongDoubleClicked(path: string) {
+    // Use audio routing service to handle playback routing
+    const success = await audioRoutingService.playTrack(path);
+    if (!success) {
+        console.error("Failed to play track via audio routing service");
+    }
+    console.log("Playing track:", path, "via", audioRoutingService.currentOutputDevice);
 }
 
 useHistory("song-list", [paths, selectedKeys, focusedKey, pivotKey, saveScrollState(viewport)]);

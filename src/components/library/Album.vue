@@ -232,7 +232,8 @@ function snapScrolling() {
 		return;
 	}
 
-	const songElement = albumSongs.value?.find(s => s?.song.path == focusedKey.value);
+	// @ts-ignore
+		const songElement = albumSongs.value?.find((s: any) => s?.song.path == focusedKey.value);
 	if (!songElement) {
 		return;
 	}
