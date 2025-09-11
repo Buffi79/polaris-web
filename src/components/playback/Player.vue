@@ -20,17 +20,34 @@ import PlayerControls from "@/components/playback/PlayerControls.vue";
 import PlayerSong from "@/components/playback/PlayerSong.vue";
 import notify from "@/notify";
 import { usePlaybackStore } from "@/stores/playback";
+import { useSonosStore } from "@/stores/sonos";
 import { useTimeoutPoll } from "@vueuse/core";
 import { formatSong } from "@/format";
 
 const playback = usePlaybackStore();
+const sonos = useSonosStore();
 
 const secondsPlayed = ref(0);
 const duration = ref(1);
-const paused = ref(true);
+const isPaused = ref(true);
 const buffering = ref(false);
 const error: Ref<string | null> = ref(null);
 const htmlAudio = useTemplateRef("htmlAudio");
+
+// Computed property for pause state (local or Sonos)
+const paused = computed(() => {
+  if (sonos.selectedSpeaker) {
+    return !sonos.playState.isPlaying;
+  }
+  return isPaused.value;
+});
+
+// Watch Sonos playback state changes
+watch(() => sonos.playState.isPlaying, (isPlaying) => {
+  if (sonos.selectedSpeaker) {
+    isPaused.value = !isPlaying;
+  }
+});
 
 const audioURL = computed(() => playback.currentTrack ? makeAudioURL(playback.currentTrack.path) : null);
 const artworkURL = computed(() => playback.currentSong?.artwork ? makeThumbnailURL(playback.currentSong.artwork, "small") : null);
@@ -40,12 +57,18 @@ const volume = computed({
 	set: (value) => playback.setVolume(value),
 });
 
+const pollInterval = computed(() => sonos.selectedSpeaker ? 5000 : 1000 / 60);
+
 useTimeoutPoll(() => {
-	if (htmlAudio.value) {
-		secondsPlayed.value = htmlAudio.value.currentTime;
-		duration.value = htmlAudio.value.duration || 1;
-	}
-}, 1000 / 60, { immediate: true });
+  if (sonos.selectedSpeaker) {
+    sonos.updatePlayState();
+  } else if (htmlAudio.value) {
+    secondsPlayed.value = htmlAudio.value.currentTime;
+    duration.value = htmlAudio.value.duration || 1;
+  }
+}, pollInterval, { immediate: true });
+
+
 
 const trackProgress = computed(() => {
 	if (isNaN(duration.value)) {
@@ -82,7 +105,7 @@ function playFromStart() {
 			return;
 		}
 		error.value = null;
-		paused.value = false;
+		isPaused.value = false;
 		buffering.value = false;
 		try {
 			await htmlAudio.value.play();
@@ -100,7 +123,7 @@ function play() {
 		return;
 	}
 	htmlAudio.value.play();
-	paused.value = false;
+	isPaused.value = false;
 }
 
 function pause() {
@@ -108,7 +131,7 @@ function pause() {
 		return;
 	}
 	htmlAudio.value.pause();
-	paused.value = true;
+	isPaused.value = true;
 	buffering.value = false;
 }
 
@@ -136,23 +159,23 @@ function seekTo(seconds: number) {
 }
 
 function onEnded(event: Event) {
-	paused.value = true;
+	isPaused.value = true;
 	buffering.value = false;
 	skipNext();
 }
 
 function onPaused(event: Event) {
 	buffering.value = false;
-	paused.value = true;
+	isPaused.value = true;
 }
 
 function onPlaying(event: Event) {
-	paused.value = false;
+	isPaused.value = false;
 	buffering.value = false;
 }
 
 function onWaiting(event: Event) {
-	paused.value = false;
+	isPaused.value = false;
 	buffering.value = true;
 }
 

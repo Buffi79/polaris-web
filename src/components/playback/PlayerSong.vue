@@ -1,18 +1,31 @@
 <template>
     <div class="flex flex-col gap-4">
         <div class="flex justify-center items-center text-sm text-ls-900 dark:text-ds-200 gap-1">
-            <div v-if="artists" class="overflow-hidden text-ellipsis">
-                <span v-for="artist, index in artists">
-                    <span @click="onArtistClicked(artist)"
-                        :class="artist.url ? 'cursor-pointer hover:underline hover:text-accent-600' : 'pointer-events-none'">
-                        {{ artist.name }}
+            <div class="overflow-hidden text-ellipsis">
+                <template v-if="sonos.selectedSpeaker && sonos.playState.artist">
+                    <span class="text-accent-500">{{ sonos.playState.artist }}</span>
+                </template>
+                <template v-else-if="artists">
+                    <span v-for="artist, index in artists">
+                        <span @click="onArtistClicked(artist)"
+                            :class="artist.url ? 'cursor-pointer hover:underline hover:text-accent-600' : 'pointer-events-none'">
+                            {{ artist.name }}
+                        </span>
+                        <span v-if="index < artists.length - 1">{{ ", " }}</span>
                     </span>
-                    <span v-if="index < artists.length - 1">{{ ", " }}</span>
-                </span>
+                </template>
+                <template v-else>
+                    <span class="rounded-full w-40 mt-1 h-3 mb-1 bg-ls-200 dark:bg-ds-700" />
+                </template>
             </div>
-            <div v-if="artists" class="text-ls-400 dark:text-ds-200">-</div>
-            <span v-if="song" @click="router.push(makeSongURL(song.path))"
-                class="cursor-pointer hover:underline hover:text-accent-600 overflow-hidden text-ellipsis">
+            <div v-if="sonos.selectedSpeaker && sonos.playState.artist || artists" class="text-ls-400 dark:text-ds-200">-</div>
+            <span v-if="sonos.selectedSpeaker && sonos.playState.title" 
+                  class="text-accent-600 overflow-hidden text-ellipsis">
+                {{ sonos.playState.title }}
+            </span>
+            <span v-else-if="song" 
+                  class="cursor-pointer hover:underline hover:text-accent-600 overflow-hidden text-ellipsis"
+                  @click="router.push(makeSongURL(song.path))">
                 {{ formatTitle(song) }}
             </span>
             <span v-else class="rounded-full w-40 mt-1 h-3 mb-1 bg-ls-200 dark:bg-ds-700" />
@@ -37,10 +50,15 @@ import { useRouter } from 'vue-router';
 import Waveform from '@/components/playback/Waveform.vue';
 import { formatDuration, formatTitle, isFakeArtist } from "@/format";
 import { usePlaybackStore } from '@/stores/playback';
+import { useSonosStore } from '@/stores/sonos';
 import { makeArtistURL, makeSongURL } from '@/router';
 
 const router = useRouter();
 const playback = usePlaybackStore();
+const sonos = useSonosStore();
+
+// Computed properties for displaying either local or Sonos playback info
+
 
 interface Artist {
     name: string,

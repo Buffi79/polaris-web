@@ -1,0 +1,43 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        // Debug Vite/Vue frontend in Chrome
+        {
+            "type": "chrome",
+            "request": "launch",
+            "name": "Launch Chrome against Vite",
+            "url": "http://localhost:5173", // Change if your Vite dev server uses a different port
+            "webRoot": "${workspaceFolder}/src",
+            "breakOnLoad": true,
+            "sourceMaps": true
+        },
+        // Attach to Node.js process (for backend or scripts)
+        {
+            "type": "node",
+            "request": "attach",
+            "name": "Attach to Node",
+            "port": 9229,
+            "restart": true,
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
+        },
+        // Launch Node.js script with ts-node (for direct TypeScript debugging)
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Launch ts-node script",
+            "program": "${workspaceFolder}/src/services/audioRoutingService.ts",
+            "runtimeArgs": [
+                "-r",
+                "ts-node/register"
+            ],
+            "env": {
+                "TS_NODE_PROJECT": "${workspaceFolder}/tsconfig.json"
+            },
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
+        }
+    ]
+}

@@ -19,6 +19,15 @@ export interface SonosResponse {
   message: string;
 }
 
+export interface SonosPlayState {
+  isPlaying: boolean;
+  artist?: string;
+  title?: string;
+  position?: number;
+  duration?: number;
+}
+
+
 // Helper function to make authenticated API requests to Sonos endpoints
 async function request(endpoint: string, options?: RequestInit): Promise<Response> {
   const user = useUserStore();
@@ -48,6 +57,13 @@ export const useSonosStore = defineStore('sonos', () => {
   const selectedSpeakerId = ref<string | null>(null);
   const isConnected = ref(false);
   const isLoading = ref(false);
+  const playState = ref<SonosPlayState>({
+    isPlaying: false,
+    artist: '',
+    title: '',
+    position: 0,
+    duration: 0
+  });
   const lastError = ref<string | null>(null);
 
   // Computed
@@ -65,6 +81,43 @@ export const useSonosStore = defineStore('sonos', () => {
   );
 
   // Actions
+  const serviceAvailable = ref(true);
+  const lastServiceCheck = ref(0);
+  const SERVICE_CHECK_INTERVAL = 60000; // 1 minute
+
+  async function updatePlayState() {
+    if (!selectedSpeakerId.value) return;
+    
+    // Check service availability not more often than once per minute
+    const now = Date.now();
+    if (!serviceAvailable.value && (now - lastServiceCheck.value) < SERVICE_CHECK_INTERVAL) {
+      return;
+    }
+    
+    try {
+      const response = await request(`/sonos/state/${selectedSpeakerId.value}`);
+      if (response.ok) {
+        serviceAvailable.value = true;
+        const state = await response.json();
+        playState.value = {
+          isPlaying: state.is_playing,
+          artist: state.artist,
+          title: state.title,
+          position: state.position,
+          duration: state.duration
+        };
+      } else if (response.status === 404) {
+        serviceAvailable.value = false;
+        lastServiceCheck.value = now;
+        console.warn('Sonos service is not available');
+      }
+    } catch (error) {
+      serviceAvailable.value = false;
+      lastServiceCheck.value = now;
+      console.warn('Failed to connect to Sonos service:', error);
+    }
+  }
+
   async function loadSpeakers() {
     isLoading.value = true;
     lastError.value = null;
@@ -149,6 +202,8 @@ export const useSonosStore = defineStore('sonos', () => {
     isConnected,
     isLoading,
     lastError,
+    playState,
+    serviceAvailable,
     
     // Computed
     selectedSpeaker,
@@ -161,6 +216,7 @@ export const useSonosStore = defineStore('sonos', () => {
     selectSpeaker,
     restoreSelectedSpeaker,
     clearSelection,
+    updatePlayState,
   };
 });
 

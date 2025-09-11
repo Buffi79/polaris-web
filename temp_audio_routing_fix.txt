@@ -1,0 +1,27 @@
+  private async playOnSonos(trackPath: string, sonos: ReturnType<typeof useSonosStore>): Promise<boolean> {
+    if (!sonos.selectedSpeaker) {
+      console.error('No Sonos speaker selected');
+      return false;
+    }
+
+    try {
+      // Use track path directly - no need to construct URLs for CIFS
+      const response = await sonos.playTrack(
+        sonos.selectedSpeaker.id,
+        trackPath
+      );
+
+      if (response.success) {
+        console.log(`Playing "${trackPath}" on Sonos speaker: ${sonos.selectedSpeaker.name}`);
+        return true;
+      } else {
+        console.error('Sonos playback failed:', response.message);
+        // Fallback to local playback if Sonos fails
+        return this.playLocally(trackPath);
+      }
+    } catch (error) {
+      console.error('Failed to play track on Sonos:', error);
+      // Fallback to local playback on error
+      return this.playLocally(trackPath);
+    }
+  }

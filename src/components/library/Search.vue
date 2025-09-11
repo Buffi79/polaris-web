@@ -143,6 +143,7 @@ import Switch from "@/components/basic/Switch.vue";
 import SongList from "@/components/SongList.vue";
 import { pluralize } from "@/format";
 import { usePlaybackStore } from "@/stores/playback";
+import audioRoutingService from "@/services/audioRoutingService";
 import { usePreferencesStore } from "@/stores/preferences";
 
 const playback = usePlaybackStore();
@@ -182,10 +183,23 @@ const queryWatch = watchPausable(query, (to, from) => {
 	runQuery(0);
 });
 
-function play() {
-	if (!songPaths.value) {
+async function play() {
+	if (!songPaths.value || songPaths.value.length === 0) {
 		return;
 	}
+	
+	// Use audio routing service for the first track
+	if (audioRoutingService.shouldUseSonos) {
+		// Play first track on Sonos
+		const success = await audioRoutingService.playTrack(songPaths.value[0]);
+		if (success) {
+			console.log(`Playing search results on Sonos via ${audioRoutingService.currentOutputDevice}`);
+			return;
+		}
+		// If Sonos fails, fallback to local playback below
+	}
+	
+	// Local playback (original logic)
 	playback.clear();
 	playback.stop();
 	playback.queueTracks(songPaths.value);

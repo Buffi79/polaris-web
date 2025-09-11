@@ -1,5 +1,6 @@
 import { useSonosStore } from '@/stores/sonos';
 import { usePlaybackStore } from '@/stores/playback';
+import { useMountDirsStore } from '@/stores/mount-dirs';
 
 export class AudioRoutingService {
   /**
@@ -63,10 +64,9 @@ export class AudioRoutingService {
     }
 
     try {
-      // Construct the full URL to the track
+      // Create the full Polaris audio URL
       const trackUrl = this.getFullTrackUrl(trackPath);
       
-      // Play the track on the selected Sonos speaker
       const response = await sonos.playTrack(
         sonos.selectedSpeaker.id,
         trackUrl
@@ -91,12 +91,27 @@ export class AudioRoutingService {
    * Constructs the full URL to a track for Sonos to access
    */
   private getFullTrackUrl(trackPath: string): string {
-    // Get the current origin (protocol + hostname + port)
-    const origin = window.location.origin;
+    const mountDirs = useMountDirsStore();
     
-    // Construct the API URL for the audio file
-    // This assumes the track path is already URL-safe
-    return `${origin}/api/v8/audio/${encodeURIComponent(trackPath)}`;
+    // Split path to get source name and remaining path
+    const [sourceName, ...remainingPath] = trackPath.split('/');
+    
+    // Find the source configuration to get its location
+    const sourceConfig = mountDirs.listing.find(dir => dir.name === sourceName);
+    if (!sourceConfig) {
+      console.error(`Source "${sourceName}" not found in configuration`);
+      return '';
+    }
+
+    // Get the source path without the first directory component
+    const sourceParts = sourceConfig.source.split('/').filter(part => part.length > 0);
+    const sourcePath = sourceParts.slice(2).join('/');
+    
+    // Combine the modified source path with the remaining path
+    const fullServerPath = `${sourcePath}/${remainingPath.join('/')}`;
+    
+    // Return the server path directly (no need for API URL when using direct file access)
+    return fullServerPath;
   }
 
   /**

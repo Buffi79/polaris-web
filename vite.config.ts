@@ -12,7 +12,7 @@ export default defineConfig({
 	},
 	server: {
 		proxy: {
-			"/api": "http://localhost:5050",
+			"/api": "http://192.168.0.5:5050",
 		},
 	},
 });

@@ -1,22 +1,30 @@
 <template>
   <div class="relative">
-    <!-- Audio Output Button -->
-    <button
-      @click="toggleModal"
-      class="material-icons-round size-9 mb-0.5 text-2xl text-center
-             rounded-lg border border-ls-0 dark:border-ds-900
-             cursor-pointer text-ls-900 dark:text-ds-0 
-             hover:border-ls-200 dark:hover:border-ds-700 
-             hover:bg-ls-50 dark:hover:bg-white/5 
-             active:py-px"
-      :class="{
-        'text-accent-600 dark:text-accent-500': selectedSpeaker,
-        'text-ls-900 dark:text-ds-0': !selectedSpeaker
-      }"
-      :title="selectedSpeaker ? `Playing on: ${selectedSpeaker.name}` : 'Audio Output: Local'"
-    >
-      {{ selectedSpeaker ? 'speaker' : 'headset' }}
-    </button>
+    <!-- Audio Output Button and Speaker Name -->
+    <div class="flex flex-col items-center">
+      <button
+        @click="toggleModal"
+        class="material-icons-round size-11 mb-0.5 text-2xl text-center
+               rounded-lg border border-ls-0 dark:border-ds-900
+               cursor-pointer text-ls-900 dark:text-ds-0 
+               hover:border-ls-200 dark:hover:border-ds-700 
+               hover:bg-ls-50 dark:hover:bg-white/5 
+               active:py-px"
+        :class="{
+          'text-accent-600 dark:text-accent-500': selectedSpeaker,
+          'text-ls-900 dark:text-ds-0': !selectedSpeaker
+        }"
+        :title="selectedSpeaker ? `Playing on: ${selectedSpeaker.name}` : 'Audio Output: Local'"
+      >
+        {{ selectedSpeaker ? 'speaker' : 'headset' }}
+      </button>
+      
+      <!-- Speaker Name -->
+      <span v-if="selectedSpeaker" 
+            class="text-xs text-accent-600 dark:text-accent-500 mt-1">
+        {{ selectedSpeaker.name }}
+      </span>
+    </div>
 
     <!-- Speaker Selection Modal -->
     <Teleport to="body">
@@ -39,6 +47,14 @@
 
           <!-- Modal Content -->
           <div class="p-2">
+            <!-- Service Not Available Warning -->
+            <div v-if="sonos.selectedSpeaker && !sonos.serviceAvailable" 
+                 class="flex items-center justify-center p-4 mb-2 bg-yellow-50 dark:bg-yellow-900/20 
+                        text-yellow-800 dark:text-yellow-200 rounded-md">
+              <span class="material-icons-round mr-2">warning</span>
+              <span>Sonos service is not available</span>
+            </div>
+
             <!-- Loading State -->
             <div v-if="sonos.isLoading" class="flex items-center justify-center py-8">
               <Spinner class="text-ls-700 dark:text-ls-500" />

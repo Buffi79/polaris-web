@@ -77,6 +77,7 @@ import Timeline from '@/components/library/Timeline.vue';
 import { saveScrollState, useHistory } from "@/history";
 import { makeGenreURL } from "@/router";
 import { usePlaybackStore } from "@/stores/playback";
+import audioRoutingService from "@/services/audioRoutingService";
 import { usePreferencesStore } from "@/stores/preferences";
 
 const router = useRouter();
@@ -153,6 +154,22 @@ function onGenreClicked(name: string) {
 
 async function play(albums: AlbumHeader[]) {
     const songs = await listSongs(albums);
+    
+    // Use audio routing service for the first track
+    if (songs.length > 0) {
+        // Check if we should use Sonos
+        if (audioRoutingService.shouldUseSonos) {
+            // Play first track on Sonos
+            const success = await audioRoutingService.playTrack(songs[0]);
+            if (success) {
+                console.log(`Playing artist albums on Sonos via ${audioRoutingService.currentOutputDevice}`);
+                return;
+            }
+            // If Sonos fails, fallback to local playback below
+        }
+    }
+    
+    // Local playback (original logic)
     playback.clear();
     playback.stop();
     playback.queueTracks(songs);

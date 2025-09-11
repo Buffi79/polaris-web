@@ -69,6 +69,7 @@ import { formatLongDuration } from "@/format";
 import { saveScrollState, useHistory } from "@/history";
 import { makeGenreURL } from "@/router";
 import { usePlaybackStore } from "@/stores/playback";
+import audioRoutingService from "@/services/audioRoutingService";
 import { usePlaylistsStore } from "@/stores/playlists";
 
 const router = useRouter();
@@ -115,6 +116,22 @@ function getMainGenres(playlist: PlaylistHeader) {
 
 async function play(playlist: PlaylistHeader) {
 	const songs = (await getPlaylist(playlist.name)).songs.paths;
+	
+	// Use audio routing service for the first track
+	if (songs.length > 0) {
+		// Check if we should use Sonos
+		if (audioRoutingService.shouldUseSonos) {
+			// Play first track on Sonos
+			const success = await audioRoutingService.playTrack(songs[0]);
+			if (success) {
+				console.log(`Playing playlist "${playlist.name}" on Sonos via ${audioRoutingService.currentOutputDevice}`);
+				return;
+			}
+			// If Sonos fails, fallback to local playback below
+		}
+	}
+	
+	// Local playback (original logic)
 	playback.clear();
 	playback.stop();
 	playback.queueTracks(songs);

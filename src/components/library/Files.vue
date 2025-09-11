@@ -70,6 +70,7 @@ import { getPathTail } from '@/format';
 import { useHistory } from "@/history";
 import { usePlaybackStore } from "@/stores/playback";
 import { useSongsStore } from "@/stores/songs";
+import audioRoutingService from '@/services/audioRoutingService';
 
 const playback = usePlaybackStore();
 const songs = useSongsStore();
@@ -226,11 +227,9 @@ function getSelectionFiltered(): string[] {
 	return tracks;
 }
 
-function playSong(node: Node) {
+async function playSong(node: Node) {
 	if (node.leaf) {
-		playback.clear();
-		playback.stop();
-		playback.queueTracks([node.key]);
+		await audioRoutingService.playTrack(node.key);
 	}
 }
 
