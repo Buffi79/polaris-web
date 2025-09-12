@@ -200,32 +200,28 @@ export const useSonosStore = defineStore('sonos', () => {
     }
   }
 
-  async function setSonosVolume(volume: number): Promise<SonosResponse | undefined> {
+  function setSonosVolume(volume: number): void {
     if (!selectedSpeakerId.value) return;
     const volumeInt = Math.round(volume * 100);
-    try {
-      const response = await request(`/sonos/volume/${selectedSpeakerId.value}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ volume: volumeInt }),
-      });
 
-      if (response.ok) {
-        // Optimistic update
-        playState.value.volume = volumeInt;
-        return await response.json();
-      } else {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    // This is a fire-and-forget call. The UI in Player.vue handles optimistic updates.
+    // The state will be corrected by the next poll if the request fails.
+    request(`/sonos/volume/${selectedSpeakerId.value}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ volume: volumeInt }),
+    })
+    .then(response => {
+      if (!response.ok) {
+        // Log the error, but don't throw, as this is fire-and-forget.
+        console.error(`Failed to set Sonos volume: HTTP ${response.status}: ${response.statusText}`);
       }
-    } catch (error) {
+    })
+    .catch(error => {
       console.error('Failed to set Sonos volume:', error);
-      return {
-        success: false,
-        message: error instanceof Error ? error.message : 'Unknown error',
-      };
-    }
+    });
   }
 
   async function seek(position: number) {

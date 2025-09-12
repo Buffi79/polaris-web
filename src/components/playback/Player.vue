@@ -1,6 +1,6 @@
 <template>
 	<div data-pw="player" class="relative flex items-center px-8 py-4 bg-ls-0 dark:bg-ds-900 whitespace-nowrap">
-		<audio ref="htmlAudio" v-if="audioURL" v-bind:src="audioURL" @timeupdate="onTimeUpdate" @error="onPlaybackError"
+		<audio ref="htmlAudio" v-if="audioURL" :src="audioURL" @timeupdate="onTimeUpdate" @error="onPlaybackError"
 			@ended="onEnded" @pause="onPaused" @playing="onPlaying" @waiting="onWaiting" />
 		<PlayerAlbum class="basis-80 min-w-0 grow shrink" />
 		<PlayerSong :seconds-played="secondsPlayed" :duration="duration" :progress="trackProgress" @seek="seekTo"
@@ -12,7 +12,7 @@
 </template>
  
 <script setup lang="ts">
-import { computed, nextTick, onMounted, Ref, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, Ref, ref, useTemplateRef, watch } from "vue";
 
 import { makeAudioURL, makeThumbnailURL } from "@/api/endpoints";
 import PlayerAlbum from "@/components/playback/PlayerAlbum.vue";
@@ -21,7 +21,7 @@ import PlayerSong from "@/components/playback/PlayerSong.vue";
 import notify from "@/notify";
 import { usePlaybackStore } from "@/stores/playback";
 import { useSonosStore } from "@/stores/sonos";
-import { useTimeoutPoll, useDebounceFn } from "@vueuse/core";
+import { useTimeoutPoll } from "@vueuse/core";
 import { formatSong } from "@/format";
 
 const playback = usePlaybackStore();
@@ -60,9 +60,36 @@ watch(() => sonos.playState, (state) => {
 const audioURL = computed(() => playback.currentTrack ? makeAudioURL(playback.currentTrack.path) : null);
 const artworkURL = computed(() => playback.currentSong?.artwork ? makeThumbnailURL(playback.currentSong.artwork, "small") : null);
 
-const debouncedSetSonosVolume = useDebounceFn((value: number) => {
-	sonos.setSonosVolume(value);
-}, 200);
+// Debounce the volume change to avoid sending too many requests, but flush it on mouseup for responsiveness.
+// Pinia actions return a promise, which makes useDebounceFn return a function without a .flush() method.
+// We wrap the action in a true void-returning function to get the desired behavior.
+function setSonosVolumeSync(volume: number): void {
+  void sonos.setSonosVolume(volume);
+}
+
+let debounceTimer: number | undefined;
+let lastVolumeValue: number | undefined;
+const debouncedSetSonosVolume = Object.assign(
+  (value: number) => {
+    lastVolumeValue = value;
+    clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(() => {
+      if (lastVolumeValue !== undefined) {
+        setSonosVolumeSync(lastVolumeValue);
+        lastVolumeValue = undefined;
+      }
+    }, 400);
+  },
+  {
+    flush: () => {
+      clearTimeout(debounceTimer);
+      if (lastVolumeValue !== undefined) {
+        setSonosVolumeSync(lastVolumeValue);
+        lastVolumeValue = undefined;
+      }
+    },
+  }
+);
 
 const volume = computed({
   get: () => {
@@ -110,10 +137,15 @@ watch(audioURL, () => {
 });
 
 watch([volume, htmlAudio], () => {
-	if (htmlAudio.value) {
+	if (htmlAudio.value && !sonos.selectedSpeaker) {
 		htmlAudio.value.volume = Math.pow(volume.value, 3);
 	}
 });
+
+function handleMouseUp() {
+	// When the user releases the mouse, immediately send the pending volume change.
+	debouncedSetSonosVolume.flush();
+}
 
 onMounted(() => {
 	if (playback.elapsedSeconds && playback.elapsedSeconds > 0) {
@@ -124,6 +156,11 @@ onMounted(() => {
 		navigator.mediaSession.setActionHandler("previoustrack", skipPrevious);
 		navigator.mediaSession.setActionHandler("nexttrack", skipNext);
 	}
+	window.addEventListener('mouseup', handleMouseUp);
+});
+
+onUnmounted(() => {
+	window.removeEventListener('mouseup', handleMouseUp);
 });
 
 function playFromStart() {
