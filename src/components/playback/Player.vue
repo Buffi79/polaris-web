@@ -10,7 +10,7 @@
 			@next="skipNext" />
 	</div>
 </template>
-
+ 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, Ref, ref, useTemplateRef, watch } from "vue";
 
@@ -21,7 +21,7 @@ import PlayerSong from "@/components/playback/PlayerSong.vue";
 import notify from "@/notify";
 import { usePlaybackStore } from "@/stores/playback";
 import { useSonosStore } from "@/stores/sonos";
-import { useTimeoutPoll } from "@vueuse/core";
+import { useTimeoutPoll, useDebounceFn } from "@vueuse/core";
 import { formatSong } from "@/format";
 
 const playback = usePlaybackStore();
@@ -49,15 +49,40 @@ watch(() => sonos.playState.isPlaying, (isPlaying) => {
   }
 });
 
+// Watch Sonos playback state for progress
+watch(() => sonos.playState, (state) => {
+  if (sonos.selectedSpeaker) {
+    secondsPlayed.value = state.position || 0;
+    duration.value = state.duration || 1;
+  }
+}, { deep: true });
+
 const audioURL = computed(() => playback.currentTrack ? makeAudioURL(playback.currentTrack.path) : null);
 const artworkURL = computed(() => playback.currentSong?.artwork ? makeThumbnailURL(playback.currentSong.artwork, "small") : null);
 
+const debouncedSetSonosVolume = useDebounceFn((value: number) => {
+	sonos.setSonosVolume(value);
+}, 200);
+
 const volume = computed({
-	get: () => playback.volume,
-	set: (value) => playback.setVolume(value),
+  get: () => {
+    if (sonos.selectedSpeaker) {
+      return (sonos.playState.volume || 0) / 100;
+    }
+    return playback.volume;
+  },
+  set: (value) => {
+    if (sonos.selectedSpeaker) {
+      // Optimistically update UI for smoothness, then send debounced API call
+      sonos.playState.volume = Math.round(value * 100);
+      debouncedSetSonosVolume(value);
+    } else {
+      playback.setVolume(value);
+    }
+  },
 });
 
-const pollInterval = computed(() => sonos.selectedSpeaker ? 5000 : 1000 / 60);
+const pollInterval = computed(() => sonos.selectedSpeaker ? 30000 : 1000 / 60);
 
 useTimeoutPoll(() => {
   if (sonos.selectedSpeaker) {
@@ -80,7 +105,9 @@ const trackProgress = computed(() => {
 	return Math.max(0, Math.min(secondsPlayed.value / duration.value, 1));
 });
 
-watch(audioURL, playFromStart);
+watch(audioURL, () => {
+	if (!sonos.selectedSpeaker) playFromStart();
+});
 
 watch([volume, htmlAudio], () => {
 	if (htmlAudio.value) {
@@ -119,23 +146,33 @@ function playFromStart() {
 }
 
 function play() {
-	if (!htmlAudio.value) {
+	if (sonos.selectedSpeaker) {
+		sonos.togglePlayPause();
 		return;
 	}
-	htmlAudio.value.play();
-	isPaused.value = false;
+	if (htmlAudio.value) {
+		htmlAudio.value.play();
+		isPaused.value = false;
+	}
 }
 
 function pause() {
-	if (!htmlAudio.value) {
+	if (sonos.selectedSpeaker) {
+		sonos.togglePlayPause();
 		return;
 	}
-	htmlAudio.value.pause();
-	isPaused.value = true;
-	buffering.value = false;
+	if (htmlAudio.value) {
+		htmlAudio.value.pause();
+		isPaused.value = true;
+		buffering.value = false;
+	}
 }
 
 async function skipPrevious() {
+	if (sonos.selectedSpeaker) {
+		await sonos.previousTrack();
+		return;
+	}
 	const oldTrack = playback.currentTrack;
 	const newTrack = await playback.previous();
 	if (newTrack?.key == oldTrack?.key) {
@@ -144,6 +181,10 @@ async function skipPrevious() {
 }
 
 async function skipNext() {
+	if (sonos.selectedSpeaker) {
+		await sonos.nextTrack();
+		return;
+	}
 	const oldTrack = playback.currentTrack;
 	const newTrack = await playback.next();
 	if (newTrack?.key == oldTrack?.key) {
@@ -152,6 +193,10 @@ async function skipNext() {
 }
 
 function seekTo(seconds: number) {
+	if (sonos.selectedSpeaker) {
+		sonos.seek(seconds);
+		return;
+	}
 	if (!htmlAudio.value) {
 		return;
 	}

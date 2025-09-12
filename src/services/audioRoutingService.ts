@@ -64,15 +64,20 @@ export class AudioRoutingService {
     }
 
     try {
-      // Create the full Polaris audio URL
-      const trackUrl = this.getFullTrackUrl(trackPath);
-      
       const response = await sonos.playTrack(
         sonos.selectedSpeaker.id,
-        trackUrl
+        trackPath
       );
 
       if (response.success) {
+        // Also update local playback store to reflect the current track.
+        // This won't start local playback, but it will enable player controls like next/prev.
+        const playback = usePlaybackStore();
+        playback.clear();
+        playback.queueTracks([trackPath]);
+        if (playback.playlist.length > 0) {
+          playback.play(playback.playlist[0]);
+        }
         console.log(`Playing "${trackPath}" on Sonos speaker: ${sonos.selectedSpeaker.name}`);
         return true;
       } else {
@@ -85,33 +90,6 @@ export class AudioRoutingService {
       // Fallback to local playback on error
       return this.playLocally(trackPath);
     }
-  }
-
-  /**
-   * Constructs the full URL to a track for Sonos to access
-   */
-  private getFullTrackUrl(trackPath: string): string {
-    const mountDirs = useMountDirsStore();
-    
-    // Split path to get source name and remaining path
-    const [sourceName, ...remainingPath] = trackPath.split('/');
-    
-    // Find the source configuration to get its location
-    const sourceConfig = mountDirs.listing.find(dir => dir.name === sourceName);
-    if (!sourceConfig) {
-      console.error(`Source "${sourceName}" not found in configuration`);
-      return '';
-    }
-
-    // Get the source path without the first directory component
-    const sourceParts = sourceConfig.source.split('/').filter(part => part.length > 0);
-    const sourcePath = sourceParts.slice(2).join('/');
-    
-    // Combine the modified source path with the remaining path
-    const fullServerPath = `${sourcePath}/${remainingPath.join('/')}`;
-    
-    // Return the server path directly (no need for API URL when using direct file access)
-    return fullServerPath;
   }
 
   /**

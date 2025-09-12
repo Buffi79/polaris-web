@@ -2,8 +2,8 @@
     <div class="flex flex-col gap-4">
         <div class="flex justify-center items-center text-sm text-ls-900 dark:text-ds-200 gap-1">
             <div class="overflow-hidden text-ellipsis">
-                <template v-if="sonos.selectedSpeaker && sonos.playState.artist">
-                    <span class="text-accent-500">{{ sonos.playState.artist }}</span>
+                <template v-if="sonos.selectedSpeaker">
+                    <span class="text-accent-500">{{ sonos.playState.artist || 'N/A' }}</span>
                 </template>
                 <template v-else-if="artists">
                     <span v-for="artist, index in artists">
@@ -18,26 +18,28 @@
                     <span class="rounded-full w-40 mt-1 h-3 mb-1 bg-ls-200 dark:bg-ds-700" />
                 </template>
             </div>
-            <div v-if="sonos.selectedSpeaker && sonos.playState.artist || artists" class="text-ls-400 dark:text-ds-200">-</div>
-            <span v-if="sonos.selectedSpeaker && sonos.playState.title" 
-                  class="text-accent-600 overflow-hidden text-ellipsis">
-                {{ sonos.playState.title }}
-            </span>
-            <span v-else-if="song" 
-                  class="cursor-pointer hover:underline hover:text-accent-600 overflow-hidden text-ellipsis"
-                  @click="router.push(makeSongURL(song.path))">
-                {{ formatTitle(song) }}
-            </span>
-            <span v-else class="rounded-full w-40 mt-1 h-3 mb-1 bg-ls-200 dark:bg-ds-700" />
+            <div v-if="sonos.selectedSpeaker || artists" class="text-ls-400 dark:text-ds-200">-</div>
+            <div class="overflow-hidden text-ellipsis">
+                <span v-if="sonos.selectedSpeaker"
+                    class="text-accent-600">
+                    {{ sonos.playState.title || 'N/A' }}
+                </span>
+                <span v-else-if="song"
+                    class="cursor-pointer hover:underline hover:text-accent-600"
+                    @click="router.push(makeSongURL(song.path))">
+                    {{ formatTitle(song) }}
+                </span>
+                <span v-else class="rounded-full w-40 mt-1 h-3 mb-1 bg-ls-200 dark:bg-ds-700" />
+            </div>
         </div>
         <div class="flex grow items-center gap-4 text-xs text-ls-700 dark:text-ds-400">
             <div class="w-10 text-right">
-                {{ currentTrack ? formatDuration(props.secondsPlayed) : "-:--" }}
+                {{ (currentTrack || sonos.selectedSpeaker) ? formatDuration(props.secondsPlayed) : "-:--" }}
             </div>
             <Waveform :path="currentTrack?.path" :duration="duration" :progress="progress" @seek="s => emit('seek', s)"
                 class="grow h-8" />
             <div class="w-10">
-                {{ song && song.duration ? formatDuration(song.duration) : "-:--" }}
+                {{ (currentTrack || sonos.selectedSpeaker) ? formatDuration(props.duration) : "-:--" }}
             </div>
         </div>
     </div>

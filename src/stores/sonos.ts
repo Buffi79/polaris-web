@@ -25,6 +25,7 @@ export interface SonosPlayState {
   title?: string;
   position?: number;
   duration?: number;
+  volume?: number;
 }
 
 
@@ -62,7 +63,8 @@ export const useSonosStore = defineStore('sonos', () => {
     artist: '',
     title: '',
     position: 0,
-    duration: 0
+    duration: 0,
+    volume: 0
   });
   const lastError = ref<string | null>(null);
 
@@ -104,7 +106,8 @@ export const useSonosStore = defineStore('sonos', () => {
           artist: state.artist,
           title: state.title,
           position: state.position,
-          duration: state.duration
+          duration: state.duration,
+          volume: state.volume
         };
       } else if (response.status === 404) {
         serviceAvailable.value = false;
@@ -171,14 +174,132 @@ export const useSonosStore = defineStore('sonos', () => {
     }
   }
 
-  function selectSpeaker(speakerId: string | null) {
+  async function togglePlayPause(): Promise<SonosResponse | undefined> {
+    if (!selectedSpeakerId.value) return;
+    try {
+      const response = await request(`/sonos/play_pause/${selectedSpeakerId.value}`, {
+        method: 'POST',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Optimistically update state, will be corrected by next poll
+        if (data.success) {
+          playState.value.isPlaying = !playState.value.isPlaying;
+        }
+        return data;
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Failed to toggle play/pause on Sonos:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  }
+
+  async function setSonosVolume(volume: number): Promise<SonosResponse | undefined> {
+    if (!selectedSpeakerId.value) return;
+    const volumeInt = Math.round(volume * 100);
+    try {
+      const response = await request(`/sonos/volume/${selectedSpeakerId.value}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ volume: volumeInt }),
+      });
+
+      if (response.ok) {
+        // Optimistic update
+        playState.value.volume = volumeInt;
+        return await response.json();
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Failed to set Sonos volume:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  }
+
+  async function seek(position: number) {
+    if (!selectedSpeakerId.value) return;
+    await request(`/sonos/seek/${selectedSpeakerId.value}`, {
+      method: 'POST',
+      body: JSON.stringify({ position }),
+    });
+  }
+
+  async function nextTrack(): Promise<SonosResponse | undefined> {
+    if (!selectedSpeakerId.value) return;
+    try {
+      const response = await request(`/sonos/next/${selectedSpeakerId.value}`, {
+        method: 'POST',
+      });
+
+      if (response.ok) {
+        // The state will be updated by the next poll, but we can trigger one immediately
+        updatePlayState();
+        return await response.json();
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Failed to skip to next track on Sonos:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  }
+
+  async function previousTrack(): Promise<SonosResponse | undefined> {
+    if (!selectedSpeakerId.value) return;
+    try {
+      const response = await request(`/sonos/previous/${selectedSpeakerId.value}`, {
+        method: 'POST',
+      });
+
+      if (response.ok) {
+        // The state will be updated by the next poll, but we can trigger one immediately
+        updatePlayState();
+        return await response.json();
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Failed to skip to previous track on Sonos:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  }
+
+  async function selectSpeaker(speakerId: string | null) {
     if (speakerId === null || speakers.value.some(s => s.id === speakerId)) {
       selectedSpeakerId.value = speakerId;
       // Persist selection in localStorage
       if (speakerId) {
         localStorage.setItem('sonos_selected_speaker', speakerId);
+        await updatePlayState();
       } else {
         localStorage.removeItem('sonos_selected_speaker');
+        // Reset sonos state when switching to local
+        playState.value = {
+          isPlaying: false,
+          artist: '',
+          title: '',
+          position: 0,
+          duration: 0,
+          volume: 0
+        };
       }
     }
   }
@@ -186,7 +307,8 @@ export const useSonosStore = defineStore('sonos', () => {
   function restoreSelectedSpeaker() {
     const saved = localStorage.getItem('sonos_selected_speaker');
     if (saved && speakers.value.some(s => s.id === saved)) {
-      selectedSpeakerId.value = saved;
+      // Don't await, let it run in the background on startup
+      selectSpeaker(saved);
     }
   }
 
@@ -215,6 +337,11 @@ export const useSonosStore = defineStore('sonos', () => {
     playTrack,
     selectSpeaker,
     restoreSelectedSpeaker,
+    togglePlayPause,
+    setSonosVolume,
+    seek,
+    nextTrack,
+    previousTrack,
     clearSelection,
     updatePlayState,
   };

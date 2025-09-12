@@ -164,8 +164,8 @@ function closeModal() {
   showModal.value = false;
 }
 
-function selectOutput(speakerId: string | null) {
-  sonos.selectSpeaker(speakerId);
+async function selectOutput(speakerId: string | null) {
+  await sonos.selectSpeaker(speakerId);
   closeModal();
 }
 

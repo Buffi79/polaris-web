@@ -4,6 +4,7 @@ import { defineStore, acceptHMRUpdate } from "pinia";
 import { loadUserValue, saveUserValue } from "@/storage";
 import { useSongsStore } from "@/stores/songs";
 import { useUserStore } from "@/stores/user";
+import { useSonosStore } from "@/stores/sonos";
 
 let next_key = 0;
 
@@ -22,6 +23,7 @@ export interface PlaylistEntry {
 export const usePlaybackStore = defineStore("playback", () => {
 	const user = useUserStore();
 	const songs = useSongsStore();
+	const sonos = useSonosStore();
 
 	const name = ref("");
 	const playlist: ShallowRef<PlaylistEntry[]> = shallowRef([]);
@@ -52,10 +54,16 @@ export const usePlaybackStore = defineStore("playback", () => {
 	);
 
 	function hasPrevious(): boolean {
+		if (sonos.selectedSpeaker) {
+			return true;
+		}
 		return advance(-1) != null;
 	}
 
 	function hasNext(): boolean {
+		if (sonos.selectedSpeaker) {
+			return true;
+		}
 		return advance(1) != null;
 	}
 
