@@ -24,6 +24,7 @@ import SettingsCollection from "@/components/settings/Collection.vue";
 import SettingsDDNS from "@/components/settings/DDNS.vue";
 import SettingsPreferences from "@/components/settings/Preferences.vue";
 import SettingsUsers from "@/components/settings/Users.vue";
+import SettingsSonos from "@/components/settings/Sonos.vue";
 import { useUserStore } from "@/stores/user";
 import { useInitialSetupStore } from "@/stores/initial-setup";
 
@@ -93,6 +94,7 @@ const routes = [
 					{ path: "collection", component: SettingsCollection },
 					{ path: "ddns", component: SettingsDDNS },
 					{ path: "users", component: SettingsUsers },
+					{ path: "sonos", component: SettingsSonos },
 					{ path: ":pathMatch(.*)*", component: SettingsPreferences },
 				],
 			},

@@ -18,7 +18,7 @@ import PageTitle from '@/components/basic/PageTitle.vue';
 import Tabs, { TabItem } from '@/components/basic/Tabs.vue';
 import { useUserStore } from '@/stores/user';
 
-type Category = "preferences" | "collection" | "users" | "ddns";
+type Category = "preferences" | "collection" | "users" | "ddns" | "sonos";
 
 const router = useRouter();
 const user = useUserStore();
@@ -30,6 +30,7 @@ const tabs = computed(() => {
 		items.push({ label: "Collection", key: "collection", testID: "collection" });
 		items.push({ label: "Users", key: "users", testID: "users" });
 		items.push({ label: "Dynamic DNS", key: "ddns", testID: "ddns" });
+		items.push({ label: "Sonos", key: "sonos", testID: "sonos" });
 	}
 	return items;
 });
@@ -43,6 +44,8 @@ const category: ComputedRef<Category> = computed({
 			return "users"
 		} else if (path.endsWith("/ddns")) {
 			return "ddns"
+		} else if (path.endsWith("/sonos")) {
+			return "sonos"
 		} else {
 			return "preferences";
 		}
@@ -60,6 +63,9 @@ const category: ComputedRef<Category> = computed({
 				break;
 			case "ddns":
 				router.push("/settings/ddns");
+				break;
+			case "sonos":
+				router.push("/settings/sonos");
 				break;
 		}
 	},

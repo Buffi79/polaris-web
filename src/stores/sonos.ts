@@ -67,6 +67,8 @@ export const useSonosStore = defineStore('sonos', () => {
     volume: 0
   });
   const lastError = ref<string | null>(null);
+  const httpApiUrl = ref('');
+  const mp3ServerUrl = ref('');
 
   // Computed
   const selectedSpeaker = computed(() => {
@@ -313,6 +315,30 @@ export const useSonosStore = defineStore('sonos', () => {
     localStorage.removeItem('sonos_selected_speaker');
   }
 
+  async function loadSettings() {
+    try {
+      const response = await request('/settings/sonos');
+      if (response.ok) {
+        const settings = await response.json();
+        httpApiUrl.value = settings.http_api_url || '';
+        mp3ServerUrl.value = settings.mp3_server_url || '';
+      }
+    } catch (e) {
+      console.error('Failed to load Sonos settings', e);
+    }
+  }
+
+  async function saveSettings() {
+    await request('/settings/sonos', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        http_api_url: httpApiUrl.value,
+        mp3_server_url: mp3ServerUrl.value,
+      })
+    });
+  }
+
   return {
     // State
     speakers,
@@ -322,12 +348,14 @@ export const useSonosStore = defineStore('sonos', () => {
     lastError,
     playState,
     serviceAvailable,
-    
+    httpApiUrl,
+    mp3ServerUrl,
+
     // Computed
     selectedSpeaker,
     availableSpeakers,
     hasAvailableSpeakers,
-    
+
     // Actions
     loadSpeakers,
     playTrack,
@@ -340,6 +368,8 @@ export const useSonosStore = defineStore('sonos', () => {
     previousTrack,
     clearSelection,
     updatePlayState,
+    loadSettings,
+    saveSettings,
   };
 });
 
