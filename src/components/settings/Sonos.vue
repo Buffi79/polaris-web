@@ -7,8 +7,8 @@
             <p class="text-sm text-ls-500 dark:text-ds-400">The URL of your self-hosted sonos-node-http-api instance.</p>
         </div>
         <div class="flex flex-col gap-2">
-            <label for="mp3-server-url" class="font-medium text-ls-900 dark:text-ds-50">MP3 Server URL</label>
-            <InputText id="mp3-server-url" v-model="mp3ServerUrl" @update:modelValue="dirty = true" />
+            <label for="mp3-server" class="font-medium text-ls-900 dark:text-ds-50">MP3 Server</label>
+            <InputText id="mp3-server" v-model="mp3Server" @update:modelValue="dirty = true" />
             <p class="text-sm text-ls-500 dark:text-ds-400">The URL that Sonos speakers will use to fetch music from Polaris. This must be reachable by your Sonos speakers.</p>
         </div>
         <div>
@@ -27,7 +27,7 @@ import InputText from '@/components/basic/InputText.vue';
 import SectionTitle from '@/components/basic/SectionTitle.vue';
 
 const sonosStore = useSonosStore();
-const { httpApiUrl, mp3ServerUrl } = storeToRefs(sonosStore);
+const { httpApiUrl, mp3Server } = storeToRefs(sonosStore);
 const dirty = ref(false);
 
 onMounted(() => {

@@ -68,7 +68,7 @@ export const useSonosStore = defineStore('sonos', () => {
   });
   const lastError = ref<string | null>(null);
   const httpApiUrl = ref('');
-  const mp3ServerUrl = ref('');
+  const mp3Server = ref('');
 
   // Computed
   const selectedSpeaker = computed(() => {
@@ -317,11 +317,11 @@ export const useSonosStore = defineStore('sonos', () => {
 
   async function loadSettings() {
     try {
-      const response = await request('/settings/sonos');
+      const response = await request('/sonos/settings');
       if (response.ok) {
         const settings = await response.json();
         httpApiUrl.value = settings.http_api_url || '';
-        mp3ServerUrl.value = settings.mp3_server_url || '';
+        mp3Server.value = settings.mp3_server || '';
       }
     } catch (e) {
       console.error('Failed to load Sonos settings', e);
@@ -329,12 +329,12 @@ export const useSonosStore = defineStore('sonos', () => {
   }
 
   async function saveSettings() {
-    await request('/settings/sonos', {
+    await request('/sonos/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         http_api_url: httpApiUrl.value,
-        mp3_server_url: mp3ServerUrl.value,
+        mp3_server: mp3Server.value,
       })
     });
   }
@@ -349,7 +349,7 @@ export const useSonosStore = defineStore('sonos', () => {
     playState,
     serviceAvailable,
     httpApiUrl,
-    mp3ServerUrl,
+    mp3Server,
 
     // Computed
     selectedSpeaker,
