@@ -163,7 +163,12 @@ export const useSonosStore = defineStore('sonos', () => {
       });
 
       if (response.ok) {
-        return await response.json();
+        const result = await response.json();
+        // Immediately update state after successful play
+        if (result.success) {
+          await updatePlayState();
+        }
+        return result;
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
@@ -172,6 +177,40 @@ export const useSonosStore = defineStore('sonos', () => {
       return {
         success: false,
         message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  }
+
+  async function playPlaylist(speakerId: string, folderPath: string): Promise<SonosResponse> {
+    const requestPayload = {
+      speaker_id: speakerId,
+      track_url: folderPath,
+    };
+
+    try {
+      const response = await request("/sonos/playlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestPayload),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        // Immediately update state after successful playlist play
+        if (result.success) {
+          await updatePlayState();
+        }
+        return result;
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error("Failed to play playlist on Sonos:", error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -244,7 +283,12 @@ export const useSonosStore = defineStore('sonos', () => {
       if (response.ok) {
         // The state will be updated by the next poll, but we can trigger one immediately
         updatePlayState();
-        return await response.json();
+        const result = await response.json();
+        // Immediately update state after successful play
+        if (result.success) {
+          await updatePlayState();
+        }
+        return result;
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
@@ -267,7 +311,12 @@ export const useSonosStore = defineStore('sonos', () => {
       if (response.ok) {
         // The state will be updated by the next poll, but we can trigger one immediately
         updatePlayState();
-        return await response.json();
+        const result = await response.json();
+        // Immediately update state after successful play
+        if (result.success) {
+          await updatePlayState();
+        }
+        return result;
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
@@ -359,6 +408,7 @@ export const useSonosStore = defineStore('sonos', () => {
     // Actions
     loadSpeakers,
     playTrack,
+    playPlaylist,
     selectSpeaker,
     restoreSelectedSpeaker,
     togglePlayPause,

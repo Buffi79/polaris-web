@@ -109,7 +109,8 @@ const volume = computed({
   },
 });
 
-const pollInterval = computed(() => sonos.selectedSpeaker ? 30000 : 1000 / 60);
+// Poll Sonos state every 60s when a Sonos speaker is selected
+const pollInterval = computed(() => sonos.selectedSpeaker ? 60000 : 1000 / 60);
 
 useTimeoutPoll(() => {
   if (sonos.selectedSpeaker) {
