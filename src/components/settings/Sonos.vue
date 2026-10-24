@@ -35,8 +35,11 @@ onMounted(() => {
 });
 
 async function save() {
-    await sonosStore.saveSettings();
-    dirty.value = false;
-    console.log("Sonos settings saved"); // Using console.log for now
+    try {
+        await sonosStore.saveSettings();
+        dirty.value = false;
+    } catch (e) {
+        console.error('Failed to save Sonos settings:', e);
+    }
 }
 </script>

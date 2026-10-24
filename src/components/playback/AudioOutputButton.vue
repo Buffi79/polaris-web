@@ -55,6 +55,14 @@
               <span>Sonos service is not available</span>
             </div>
 
+            <!-- Last Sonos Error -->
+            <div v-if="sonos.lastError" 
+                 class="flex items-center justify-center p-4 mb-2 bg-red-50 dark:bg-red-900/20 
+                        text-red-800 dark:text-red-200 rounded-md">
+              <span class="material-icons-round mr-2">error</span>
+              <span>{{ sonos.lastError }}</span>
+            </div>
+
             <!-- Loading State -->
             <div v-if="sonos.isLoading" class="flex items-center justify-center py-8">
               <Spinner class="text-ls-700 dark:text-ls-500" />

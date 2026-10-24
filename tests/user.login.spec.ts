@@ -69,7 +69,7 @@ test.describe('with bad auth token', async () => {
         storageState: {
             cookies: [],
             origins: [{
-                origin: 'http://localhost:5050',
+                origin: 'http://localhost:8919',
                 localStorage: [{ name: 'authToken', value: 'badToken' }]
             }]
         }

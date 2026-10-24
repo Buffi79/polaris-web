@@ -8,6 +8,8 @@
 		<PlayerControls class="basis-80 min-w-0 grow shrink" v-model:volume="volume" :paused="paused"
 			:buffering="buffering" :error="error" @play="play" @pause="pause" @previous="skipPrevious"
 			@next="skipNext" />
+		<span v-if="sonosError" class="ml-3 text-xs text-red-600 dark:text-red-400 truncate max-w-xs"
+			:title="sonosError">⚠ {{ sonosError }}</span>
 	</div>
 </template>
  
@@ -32,7 +34,18 @@ const duration = ref(1);
 const isPaused = ref(true);
 const buffering = ref(false);
 const error: Ref<string | null> = ref(null);
+const sonosError = ref<string | null>(null);
+let sonosErrorTimer: ReturnType<typeof setTimeout> | undefined;
 const htmlAudio = useTemplateRef("htmlAudio");
+
+// Show a transient error message in the player bar when a Sonos command fails.
+function showSonosError(message: string | undefined) {
+	sonosError.value = message || "Sonos command failed";
+	clearTimeout(sonosErrorTimer);
+	sonosErrorTimer = setTimeout(() => {
+		sonosError.value = null;
+	}, 6000);
+}
 
 // Computed property for pause state (local or Sonos)
 const paused = computed(() => {
@@ -183,9 +196,12 @@ function playFromStart() {
 	});
 }
 
-function play() {
+async function play() {
 	if (sonos.selectedSpeaker) {
-		sonos.togglePlayPause();
+		const result = await sonos.togglePlayPause();
+		if (result && !result.success) {
+			showSonosError(result.message || "Sonos play/pause failed");
+		}
 		return;
 	}
 	if (htmlAudio.value) {
@@ -194,9 +210,12 @@ function play() {
 	}
 }
 
-function pause() {
+async function pause() {
 	if (sonos.selectedSpeaker) {
-		sonos.togglePlayPause();
+		const result = await sonos.togglePlayPause();
+		if (result && !result.success) {
+			showSonosError(result.message || "Sonos play/pause failed");
+		}
 		return;
 	}
 	if (htmlAudio.value) {
@@ -208,7 +227,10 @@ function pause() {
 
 async function skipPrevious() {
 	if (sonos.selectedSpeaker) {
-		await sonos.previousTrack();
+		const result = await sonos.previousTrack();
+		if (result && !result.success) {
+			showSonosError(result.message);
+		}
 		return;
 	}
 	const oldTrack = playback.currentTrack;
@@ -220,7 +242,10 @@ async function skipPrevious() {
 
 async function skipNext() {
 	if (sonos.selectedSpeaker) {
-		await sonos.nextTrack();
+		const result = await sonos.nextTrack();
+		if (result && !result.success) {
+			showSonosError(result.message);
+		}
 		return;
 	}
 	const oldTrack = playback.currentTrack;

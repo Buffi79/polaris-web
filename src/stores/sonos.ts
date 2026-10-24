@@ -227,16 +227,22 @@ export const useSonosStore = defineStore('sonos', () => {
         // Optimistically update state, will be corrected by next poll
         if (data.success) {
           playState.value.isPlaying = !playState.value.isPlaying;
+          lastError.value = null;
+        } else {
+          lastError.value = data.message || 'Sonos play/pause failed';
+          console.error('Sonos play/pause failed:', data.message);
         }
         return data;
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      lastError.value = message;
       console.error('Failed to toggle play/pause on Sonos:', error);
       return {
         success: false,
-        message: error instanceof Error ? error.message : 'Unknown error',
+        message,
       };
     }
   }
@@ -286,17 +292,23 @@ export const useSonosStore = defineStore('sonos', () => {
         const result = await response.json();
         // Immediately update state after successful play
         if (result.success) {
+          lastError.value = null;
           await updatePlayState();
+        } else {
+          lastError.value = result.message || 'Sonos next track failed';
+          console.error('Sonos next track failed:', result.message);
         }
         return result;
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      lastError.value = message;
       console.error('Failed to skip to next track on Sonos:', error);
       return {
         success: false,
-        message: error instanceof Error ? error.message : 'Unknown error',
+        message,
       };
     }
   }
@@ -314,17 +326,23 @@ export const useSonosStore = defineStore('sonos', () => {
         const result = await response.json();
         // Immediately update state after successful play
         if (result.success) {
+          lastError.value = null;
           await updatePlayState();
+        } else {
+          lastError.value = result.message || 'Sonos previous track failed';
+          console.error('Sonos previous track failed:', result.message);
         }
         return result;
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      lastError.value = message;
       console.error('Failed to skip to previous track on Sonos:', error);
       return {
         success: false,
-        message: error instanceof Error ? error.message : 'Unknown error',
+        message,
       };
     }
   }
@@ -378,14 +396,17 @@ export const useSonosStore = defineStore('sonos', () => {
   }
 
   async function saveSettings() {
-    await request('/sonos/settings', {
+    const response = await request('/sonos/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         http_api_url: httpApiUrl.value,
-        mp3_server: mp3Server.value,
+        mp3_server_url: mp3Server.value,
       })
     });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
   }
 
   return {
