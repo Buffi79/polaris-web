@@ -312,8 +312,9 @@ export const useSonosStore = defineStore('sonos', () => {
     if (!selectedSpeakerId.value) return;
     await request(`/sonos/seek/${selectedSpeakerId.value}`, {
       method: 'POST',
-      body: JSON.stringify({ position }),
+      body: JSON.stringify({ position: Math.round(position) }),
     });
+    updatePlayState();
   }
 
   async function nextTrack(): Promise<SonosResponse | undefined> {
