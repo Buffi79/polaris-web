@@ -1,5 +1,5 @@
 <template>
-    <div @dblclick="playback.play(entry)" data-pw="playlist-song" class="flex" :style="{ height: height + 'px' }">
+    <div @dblclick="onPlay" data-pw="playlist-song" class="flex" :style="{ height: height + 'px' }">
         <!-- TODO tooltips -->
         <!-- TODO context menu -->
         <div class="basis-8 shrink-0 flex justify-center items-center" :class="!compact ? '-translate-x-2' : ''">
@@ -14,6 +14,7 @@
 import { computed } from 'vue';
 
 import { PlaylistEntry, usePlaybackStore } from "@/stores/playback";
+import audioRoutingService from "@/services/audioRoutingService";
 import SongListRow from '../SongListRow.vue';
 
 const playback = usePlaybackStore();
@@ -28,4 +29,18 @@ const props = defineProps<{
 }>();
 
 const isCurrent = computed(() => props.entry.key == playback.currentTrack?.key);
+
+async function onPlay() {
+    if (playback.playlist.length > 1) {
+        const songs = playback.playlist.slice(props.index).map(e => e.path);
+        const result = await audioRoutingService.startQueue(songs);
+        if (result !== "no-sonos") {
+            // Sonos got the queue (or the failure is shown on the output
+            // button); mark the clicked entry as current either way.
+            playback.play(props.entry);
+            return;
+        }
+    }
+    playback.play(props.entry);
+}
 </script>

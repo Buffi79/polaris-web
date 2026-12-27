@@ -93,6 +93,28 @@ export class AudioRoutingService {
   }
 
   /**
+   * Start a queue (playlist, album or the current right-side queue) on the
+   * active output. Returns "sonos" if the queue was handed to Sonos as an
+   * m3u, "failed" if Sonos rejected it (the error is shown on the output
+   * button) and "no-sonos" if local playback is responsible.
+   */
+  async startQueue(songs: string[]): Promise<"sonos" | "failed" | "no-sonos"> {
+    const sonos = useSonosStore();
+    if (!(this.shouldUseSonos && sonos.selectedSpeaker) || songs.length === 0) {
+      return "no-sonos";
+    }
+    if (songs.length === 1) {
+      return (await this.playOnSonos(songs[0], sonos)) ? "sonos" : "failed";
+    }
+    const response = await sonos.playQueue(sonos.selectedSpeaker.id, songs);
+    if (!response.success) {
+      console.error('Failed to play queue on Sonos:', response.message);
+      return "failed";
+    }
+    return "sonos";
+  }
+
+  /**
    * Get current playback status information
    */
   get playbackInfo() {

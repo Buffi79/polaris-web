@@ -116,21 +116,26 @@ function getMainGenres(playlist: PlaylistHeader) {
 
 async function play(playlist: PlaylistHeader) {
 	const songs = (await getPlaylist(playlist.name)).songs.paths;
-	
-	// Use audio routing service for the first track
-	if (songs.length > 0) {
-		// Check if we should use Sonos
-		if (audioRoutingService.shouldUseSonos) {
-			// Play first track on Sonos
-			const success = await audioRoutingService.playTrack(songs[0]);
-			if (success) {
-				console.log(`Playing playlist "${playlist.name}" on Sonos via ${audioRoutingService.currentOutputDevice}`);
-				return;
+
+	// Route to Sonos when it is the selected output
+	if (songs.length > 0 && audioRoutingService.shouldUseSonos) {
+		const result = await audioRoutingService.startQueue(songs);
+		if (result === "sonos") {
+			playback.clear();
+			playback.stop();
+			playback.queueTracks(songs);
+			playback.setName(playlist.name);
+			if (playback.playlist.length > 0) {
+				playback.play(playback.playlist[0]);
 			}
-			// If Sonos fails, fallback to local playback below
+			console.log(`Playing playlist "${playlist.name}" on Sonos via ${audioRoutingService.currentOutputDevice}`);
+			return;
+		}
+		if (result === "failed") {
+			return; // error is shown on the output button
 		}
 	}
-	
+
 	// Local playback (original logic)
 	playback.clear();
 	playback.stop();

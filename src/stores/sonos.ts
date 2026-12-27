@@ -215,6 +215,38 @@ export const useSonosStore = defineStore('sonos', () => {
     }
   }
 
+  async function playQueue(speakerId: string, tracks: string[]): Promise<SonosResponse> {
+    try {
+      const response = await request('/sonos/queue', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ speaker_id: speakerId, tracks }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          lastError.value = null;
+          await updatePlayState();
+        } else {
+          lastError.value = result.message || 'Sonos queue playback failed';
+        }
+        return result;
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Failed to play queue on Sonos:', error);
+      lastError.value = error instanceof Error ? error.message : 'Unknown error';
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  }
+
   async function togglePlayPause(): Promise<SonosResponse | undefined> {
     if (!selectedSpeakerId.value) return;
     try {
@@ -430,6 +462,7 @@ export const useSonosStore = defineStore('sonos', () => {
     loadSpeakers,
     playTrack,
     playPlaylist,
+    playQueue,
     selectSpeaker,
     restoreSelectedSpeaker,
     togglePlayPause,
