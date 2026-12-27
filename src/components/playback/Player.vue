@@ -23,6 +23,7 @@ import PlayerSong from "@/components/playback/PlayerSong.vue";
 import notify from "@/notify";
 import { usePlaybackStore } from "@/stores/playback";
 import { useSonosStore } from "@/stores/sonos";
+import audioRoutingService from "@/services/audioRoutingService";
 import { useTimeoutPoll } from "@vueuse/core";
 import { formatSong } from "@/format";
 
@@ -198,6 +199,20 @@ function playFromStart() {
 
 async function play() {
 	if (sonos.selectedSpeaker) {
+		// Solange Sonos nicht auf dem Stand der Rechts-Queue ist, wird die
+		// Queue gepusht; erst wenn die Signatur uebereinstimmt (Pause ->
+		// Play), wird der bestehende Transport resumiert.
+		const queue = playback.playlist;
+		const signature = queue.map(e => e.path).join('|');
+		if (queue.length > 0 && sonos.lastPushedQueue !== signature) {
+			const routed = await audioRoutingService.startQueue(queue.map(e => e.path));
+			if (routed !== "no-sonos") {
+				// Sonos hat die Queue (oder der Fehler steht am Speaker-Button);
+				// den alten Transport nicht weiterbedienen.
+				playback.play(queue[0]);
+				return;
+			}
+		}
 		const result = await sonos.togglePlayPause();
 		if (result && !result.success) {
 			showSonosError(result.message || "Sonos play/pause failed");

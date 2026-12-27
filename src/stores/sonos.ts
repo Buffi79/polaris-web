@@ -67,6 +67,10 @@ export const useSonosStore = defineStore('sonos', () => {
     volume: 0
   });
   const lastError = ref<string | null>(null);
+  // Signatur (paths.join('|')) der zuletzt an Sonos gepushten Queue. Die
+  // Player-Leiste pusht nur, wenn die aktuelle Queue davon abweicht —
+  // sonst wird der bestehende Transport resumiert.
+  const lastPushedQueue = ref<string | null>(null);
   const httpApiUrl = ref('');
   const mp3Server = ref('');
 
@@ -229,6 +233,7 @@ export const useSonosStore = defineStore('sonos', () => {
         const result = await response.json();
         if (result.success) {
           lastError.value = null;
+          lastPushedQueue.value = tracks.join('|');
           await updatePlayState();
         } else {
           lastError.value = result.message || 'Sonos queue playback failed';
@@ -463,6 +468,7 @@ export const useSonosStore = defineStore('sonos', () => {
     playTrack,
     playPlaylist,
     playQueue,
+    lastPushedQueue,
     selectSpeaker,
     restoreSelectedSpeaker,
     togglePlayPause,
